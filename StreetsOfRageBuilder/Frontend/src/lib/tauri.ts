@@ -37,6 +37,8 @@ export interface DependenciesReport {
 /** Ends the wizard (the last step's Finish). */
 export const finish = () => invoke<void>("finish");
 export const platformInfo = () => invoke<PlatformInfo>("platform_info");
+/** A web page in the browser, through the backend so an AppImage hands the browser the system's environment. */
+export const openLink = (url: string) => invoke<void>("open_link", { url });
 export const checkDependencies = (target: Target) => invoke<DependenciesReport>("check_dependencies", { target });
 /** Resolves with notes to show; rejects with the failure text. */
 export const installDependencies = (ids: string[]) => invoke<string[]>("install_dependencies", { ids });

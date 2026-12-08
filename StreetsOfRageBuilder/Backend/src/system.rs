@@ -2,11 +2,11 @@
 //! a GUI app on macOS does not see Homebrew, and on Windows a freshly installed tool
 //! is not on the PATH this process started with.
 
-use std::ffi::OsString;
+use std::ffi::{OsStr, OsString};
 use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
-use std::sync::RwLock;
+use std::sync::{OnceLock, RwLock};
 
 #[cfg(windows)]
 use std::os::windows::process::CommandExt;
@@ -46,11 +46,51 @@ fn extra_directories() -> Vec<PathBuf> {
     ["/usr/local/sbin", "/usr/local/bin", "/usr/sbin", "/usr/bin", "/sbin", "/bin"].map(PathBuf::from).to_vec()
 }
 
+/// The mounted AppImage (`$APPDIR`) when the Builder runs from one: its `AppRun` points
+/// `LD_LIBRARY_PATH`, `PYTHONHOME`, `GST_PLUGIN_SYSTEM_PATH` and others into the bundle, and a
+/// system program that inherits them breaks (python3 without its standard library, cmake with the
+/// bundle's older libnghttp2; GitHub issue 14). The Builder itself keeps them: WebKit needs them.
+pub fn appimage_directory() -> Option<&'static Path> {
+    static DIRECTORY: OnceLock<Option<PathBuf>> = OnceLock::new();
+    DIRECTORY
+        .get_or_init(|| {
+            let inside = cfg!(target_os = "linux") && std::env::var_os("APPIMAGE").is_some();
+            inside.then(|| std::env::var_os("APPDIR")).flatten().filter(|d| !d.is_empty()).map(PathBuf::from)
+        })
+        .as_deref()
+}
+
+/// `value`, a list of paths, without the ones inside `bundle`; `None` when nothing is left.
+fn outside_bundle(value: &OsStr, bundle: &Path) -> Option<OsString> {
+    let kept: Vec<PathBuf> =
+        std::env::split_paths(value).filter(|p| !p.as_os_str().is_empty() && !p.starts_with(bundle)).collect();
+    if kept.is_empty() { None } else { std::env::join_paths(kept).ok() }
+}
+
+/// The changes that give a child the system's environment back: every variable naming a path
+/// inside `bundle` loses those paths (what `AppRun` prepended), or goes when nothing else is left.
+fn host_environment(
+    variables: impl Iterator<Item = (OsString, OsString)>,
+    bundle: &Path,
+) -> Vec<(OsString, Option<OsString>)> {
+    variables
+        .filter(|(name, value)| name != "PATH" && std::env::split_paths(value).any(|p| p.starts_with(bundle)))
+        .map(|(name, value)| (name, outside_bundle(&value, bundle)))
+        .collect()
+}
+
+fn child_environment() -> &'static [(OsString, Option<OsString>)] {
+    static CHANGES: OnceLock<Vec<(OsString, Option<OsString>)>> = OnceLock::new();
+    CHANGES.get_or_init(|| appimage_directory().map(|b| host_environment(std::env::vars_os(), b)).unwrap_or_default())
+}
+
 /// Recompute the search path; call before every round of checks or installs.
 pub fn refresh_path() {
     let mut directories = extra_directories();
     if let Some(current) = std::env::var_os("PATH") {
-        directories.extend(std::env::split_paths(&current));
+        // Not the AppImage's own `usr/bin` (it carries an `xdg-open`, for one): the system's programs.
+        directories
+            .extend(std::env::split_paths(&current).filter(|d| appimage_directory().is_none_or(|b| !d.starts_with(b))));
     }
     let mut unique: Vec<PathBuf> = Vec::new();
     for directory in directories {
@@ -86,6 +126,12 @@ pub fn find_program(name: &str) -> Option<PathBuf> {
 pub fn command(program: &Path) -> Command {
     let mut command = Command::new(program);
     command.env("PATH", search_path()).stdin(Stdio::null());
+    for (name, value) in child_environment() {
+        match value {
+            Some(value) => command.env(name, value),
+            None => command.env_remove(name),
+        };
+    }
     #[cfg(windows)]
     command.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
     command
@@ -135,4 +181,43 @@ pub fn read_lines(mut reader: impl Read, mut on_line: impl FnMut(String)) {
         }
     }
     flush(&mut pending);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn paths(list: &[&str]) -> OsString {
+        std::env::join_paths(list).unwrap()
+    }
+
+    #[test]
+    fn the_appimage_environment_goes_back_to_the_system() {
+        let bundle = Path::new("/tmp/.mount_StreetX/");
+        let variables = [
+            ("PYTHONHOME", paths(&["/tmp/.mount_StreetX/usr/"])),
+            ("LD_LIBRARY_PATH", paths(&["/tmp/.mount_StreetX/usr/lib/", "/tmp/.mount_StreetX/lib", "/opt/mine/lib"])),
+            ("XDG_DATA_DIRS", paths(&["/tmp/.mount_StreetX/usr/share", "/usr/local/share", "/usr/share"])),
+            ("PATH", paths(&["/tmp/.mount_StreetX/usr/bin", "/usr/bin"])),
+            ("HOME", paths(&["/home/player"])),
+            ("APPIMAGE", paths(&["/home/player/StreetsOfRageBuilder.AppImage"])),
+            ("SIMILAR", paths(&["/tmp/.mount_StreetXY/usr/lib"])),
+        ]
+        .map(|(name, value)| (OsString::from(name), value));
+
+        let changes = host_environment(variables.into_iter(), bundle);
+        let expected = vec![
+            (OsString::from("PYTHONHOME"), None),
+            (OsString::from("LD_LIBRARY_PATH"), Some(paths(&["/opt/mine/lib"]))),
+            (OsString::from("XDG_DATA_DIRS"), Some(paths(&["/usr/local/share", "/usr/share"]))),
+        ];
+        assert_eq!(changes, expected);
+    }
+
+    #[test]
+    fn outside_an_appimage_nothing_changes() {
+        // `cargo test` does not run inside an AppImage.
+        assert!(appimage_directory().is_none());
+        assert!(child_environment().is_empty());
+    }
 }

@@ -17,6 +17,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             platform::platform_info,
             platform::finish,
+            platform::open_link,
             dependencies::check_dependencies,
             dependencies::install_dependencies,
             project::inspect_project,

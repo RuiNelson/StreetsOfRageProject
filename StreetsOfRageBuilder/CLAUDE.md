@@ -57,6 +57,18 @@ prerequisites in `docs/BuildingDesktop.md`. The macOS code path was compiled and
 real machine over SSH) the app compiles, the unit tests pass and the dependency report and the
 `.lnk` creation were checked; the GUI flows on Windows, and everything on Linux, are untested.
 
+## Running from an AppImage (issue 14)
+
+`AppRun` points `LD_LIBRARY_PATH`, `PYTHONHOME`, `PYTHONPATH`, `GST_PLUGIN_SYSTEM_PATH` and others into the
+bundle, and a system program that inherits them breaks (`python3` without its standard library; `cmake`,
+`curl` and `git` over https with the bundle's older `libnghttp2`; `xz` with its `liblzma`). The Builder keeps
+them (WebKit needs them), and `system::command`, which every program it starts goes through, gives the child
+the system's back: each variable loses the paths under `$APPDIR` and goes when nothing is left
+(`host_environment`; only on Linux with `APPIMAGE` set); the search path drops them too. Web links go through
+the `open_link` command (the system's `xdg-open` there), not the opener plugin's `openUrl`, which would hand
+the browser the bundle's libraries. A new external program must start through `system::command`.
+Unit-tested on macOS; not run in an AppImage.
+
 ## Step 3: download the project
 
 `Backend/src/project.rs` puts the project in the exact folder the user chooses (user
@@ -103,7 +115,9 @@ is `#[ignore]`d (`SOR_TEST_FOLDER`, `SOR_TEST_ROM`; it works in a scratch clone,
 user's `rom/soundtrack`).
 
 Steps 5 and 6 play `public/success.mp3` or `public/failure.mp3` when the run ends (user request;
-`Frontend/src/lib/sounds.ts`). Compiled and exported, but not listened to inside the Tauri window on any platform.
+`Frontend/src/lib/sounds.ts`), **never on Linux** (user decision, issue 14, in place of bundling GStreamer's plugins):
+the AppImage has none, and WebKitGTK's web process crashed for want of an audio sink, leaving a blank window.
+Compiled and exported, but not listened to inside the Tauri window on any platform.
 
 ## Step 6: build
 

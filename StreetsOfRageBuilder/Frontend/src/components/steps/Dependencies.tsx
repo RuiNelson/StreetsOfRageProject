@@ -2,9 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { openUrl } from "@tauri-apps/plugin-opener";
 import type { StepProps } from "@/lib/steps";
-import { checkDependencies, installDependencies, type DependenciesReport, type Dependency } from "@/lib/tauri";
+import { checkDependencies, installDependencies, openLink, type DependenciesReport, type Dependency } from "@/lib/tauri";
 
 const ICON = { ok: "✓", missing: "✗", unknown: "?" } as const;
 
@@ -68,7 +67,7 @@ export function Dependencies({ target, setReady, actions }: StepProps) {
         <div className="notice warning">
           <p>{manager.message}</p>
           {manager.helpUrl && (
-            <button onClick={() => openUrl(manager.helpUrl!)}>Open {new URL(manager.helpUrl).host}</button>
+            <button onClick={() => openLink(manager.helpUrl!).catch(() => {})}>Open {new URL(manager.helpUrl).host}</button>
           )}
           {manager.manualPackages.length > 0 && <code>{manager.manualPackages.join(" ")}</code>}
         </div>
@@ -120,7 +119,7 @@ function DependencyRow({ dependency: d, installing, disabled, onInstall }: {
       )}
       {d.state !== "ok" &&
         d.links.map((link) => (
-          <button key={link.url} title={link.note} onClick={() => openUrl(link.url)}>
+          <button key={link.url} title={link.note} onClick={() => openLink(link.url).catch(() => {})}>
             {link.name}
           </button>
         ))}
