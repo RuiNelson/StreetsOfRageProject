@@ -16,12 +16,14 @@
 
 ## Starting the game
 
-**With the Builder,** double-click **StreetsOfRageRecompilation**.
-**StreetsOfRageRecompilation Launcher** opens a window with all the options instead.
+**With the Builder:** Double-click **StreetsOfRageRecompilation** to launch the
+game directly, or **StreetsOfRageRecompilation Launcher** to open a window with
+all configuration and launch options.
 
-**Built by hand,** run one of these from the root of the repository (on Windows,
-`py .\scripts\NAME.py`). The first opens the same launcher window. The second starts the game at once,
-and passes anything after it to the game as [startup flags](#startup-flags).
+**Built by hand:** Run either script below from the repository root (on Windows,
+use `py .\scripts\NAME.py`). `play.py` opens the same launcher window, while
+`run.py` launches the game immediately and forwards any extra arguments as
+[startup flags](#startup-flags):
 
 ```bash
 ./scripts/play.py
@@ -31,60 +33,75 @@ and passes anything after it to the game as [startup flags](#startup-flags).
 ./scripts/run.py
 ```
 
-**On the PS5,** select the tile on the home screen. [Building for PlayStation 5](BuildingPS5.md#playing-on-the-console)
-lists what differs there.
+**On PS5:** Select the game tile on the home screen. See
+[Building for PlayStation 5](BuildingPS5.md#playing-on-the-console) for the
+console-specific differences.
 
 ## Game modes
 
-The menu has the original 1 and 2 player games, and rows the cartridge never had:
+Alongside the original 1-player and 2-player campaigns, the mode menu adds
+several new options:
 
-- **1 PLAYER AI ASSIST:** a two-player game with [the AI](DeveloperJourney.md#1-player-ai-assist) as
-  your partner. Choose your character, then the one for the `COMPUTER`. The mode appears only if the
-  game can find the AI's code.
-- **CONTINUE** goes back to a saved game (see [Saving](#saving)). Without a save it is dimmed and the
-  cursor skips it.
-- **EXTRA** has the special modes (see [Survival mode](#survival-mode) and [GTA 6](#gta-6)).
-- **OPTIONS**, always the row before QUIT.
-- **QUIT**, the last row, ends the game.
+- **1 PLAYER AI ASSIST:** A two-player campaign with
+  [the symbolic AI](DeveloperJourney.md#1-player-ai-assist) as your partner.
+  Pick your fighter first, then pick the `COMPUTER` partner. This option appears
+  only when the game can locate the AI package.
+- **CONTINUE:** Resumes a saved run (see [Saving](#saving)). When no save
+  exists, the entry is dimmed and skipped by the cursor.
+- **EXTRA:** Houses the bonus game modes (see [Survival mode](#survival-mode)
+  and [GTA 6](#gta-6)).
+- **OPTIONS:** Always sits directly above QUIT.
+- **QUIT:** Exits the game cleanly.
 
 ### Survival mode
 
-**EXTRA > SURVIVAL MODE**: choose 1 or 2 players and a round, then START. Each player enters their
-initials (the last ones used, or those of QUALITY-OF-LIFE, are already there) and chooses a character. The
-round (any but round 7, the elevator) is only the place you fight in: the screen stays where the round
-starts and the game is the same in all of them, with no holes.
+Open **EXTRA > SURVIVAL MODE**, choose 1 or 2 players and a stage, and select
+**START**. Each player enters their initials (pre-filled with the last initials
+used here, or those configured under QUALITY-OF-LIFE) and chooses a character.
+The selected stage (any except Round 7, the elevator) serves strictly as the
+backdrop: the camera remains locked where the round starts, with no floor pits.
 
-- Each player has 3 lives and no continue, whatever OPTIONS says, and nobody can join mid-game.
-- Regular enemies keep coming from the sides, of every kind and colour, picked at random: one at first, two
-  after the first is beaten, three after three, then one more every two beaten, up to sixteen.
-- Each enemy beaten is a point for whoever landed the last blow, shown as that player's score.
-- One enemy in six leaves an apple, a chicken, a knife, a pipe or a bottle.
-- There is no clock and no police special, and SAVE AND QUIT is off.
+- Every player gets 3 lives and zero continues regardless of OPTIONS, and
+  mid-game joining is disabled.
+- Randomized regular enemies spawn endlessly from both sides—across every enemy
+  type and palette variant: 1 at first, 2 after the first defeat, 3 after three
+  defeats, and one additional enemy every two defeats after that, up to 16 at
+  once.
+- Each defeated enemy awards 1 point to whoever landed the final blow, shown as
+  that player's score.
+- One in six enemies drops an apple, chicken, knife, pipe, or bottle.
+- There is no timer, no police special, and SAVE AND QUIT is disabled.
 
-When everyone is out, the game shows how many enemies fell and goes back to SURVIVAL MODE. The three best
-results for 1 player and for 2 players (the two scores added up), with the initials, are kept in
-`survival.yaml`, beside `controls.yaml`, and shown on the SURVIVAL MODE screen.
+Once all players run out of lives, the game displays the final tally and returns
+to the SURVIVAL MODE screen. Regardless of stage, the top three scores for 1P
+and 2P (using the combined team score) are saved with their initials in
+`survival.yaml` next to `controls.yaml` and shown on the SURVIVAL MODE screen.
 
 ### GTA 6
 
-**EXTRA > GTA 6** is a mode just for fun, for one player: the whole game, rounds and bosses included,
-driving the police car instead of a fighter. Choose a character (only the car is seen), then:
+**EXTRA > GTA 6** is a tongue-in-cheek solo bonus mode: play through the full
+campaign—bosses included—driving the police car instead of a fighter. Pick any
+character on the select screen (only the car appears in-game):
 
-- Any enemy or boss the car touches dies at once.
-- The car drives at three times Blaze's speed and never turns round: going back is reversing. It cannot
-  punch, jump or pick up food or weapons.
-  Special still calls the police.
-- It takes damage and loses lives as a player does, and a hole is still a hole.
-- Nobody can join, SAVE AND QUIT is off, and the score never enters the high scores.
+- Any enemy or boss touched by the car is defeated instantly.
+- The car moves at three times Blaze's walking speed and never turns around
+  (moving backward puts it in reverse). It cannot punch, jump, or pick up
+  food or weapons, though Special still calls in the police barrage.
+- It still takes damage, gets knocked down, loses lives, and falls into pits
+  just like a regular fighter.
+- Mid-game joining and SAVE AND QUIT are disabled, and scores do not qualify
+  for the high-score table.
 
 ## Controls
 
-Each player has a control scheme:
+Each player can choose between two control schemes:
 
-- **ORIGINAL 3** (the default) is the original three-button game: Special, Punch and Jump. Punch picks
-  items up, and Punch+Jump is the back attack.
-- **ENHANCED 6** adds Back Attack, Pick Item and Throw Knife. Punch never picks up, and Punch with a
-  knife always stabs and never throws.
+- **ORIGINAL 3** (default): Matches the classic three-button layout—Special,
+  Punch, and Jump. Punch doubles as item pickup, and Punch+Jump performs a back
+  attack.
+- **ENHANCED 6**: Adds dedicated **Back Attack**, **Pick Item**, and **Throw
+  Knife** buttons. Punch never picks up items, and pressing Punch while holding
+  a knife always stabs rather than throwing it.
 
 ### Keyboard
 
@@ -101,163 +118,199 @@ Each player has a control scheme:
 
 ### Gamepad
 
-Player 1 gets the first gamepad found and player 2 the next, unless you assign one. This is ENHANCED 6:
+By default, Player 1 claims the first connected gamepad and Player 2 claims the
+next, though you can assign specific devices manually. Here is the default
+ENHANCED 6 layout:
 
 <p align="center">
  <img src="6buttons.webp" alt="ENHANCED 6 gamepad layout">
 </p>
 
-In ORIGINAL 3, Special moves to the R1/RB button.
+Under ORIGINAL 3, Special moves to `R1`/`RB`.
 
 ### Changing them
 
-Open **OPTIONS > CONTROLS** and choose **PLAYER 1** or **PLAYER 2**:
+Open **OPTIONS > CONTROLS** and select **PLAYER 1** or **PLAYER 2**:
 
 | Entry             | What it does                                                                     |
 | ----------------- | -------------------------------------------------------------------------------- |
-| SCHEME            | ORIGINAL 3 or ENHANCED 6                                                         |
-| DEVICE            | AUTO (the first free gamepad), one of the detected gamepads, or NONE             |
-| BIND GAMEPAD      | Press a button for each action in turn                                           |
-| BIND KEYBOARD     | Press a key for each direction, action and Start in turn                         |
-| JOYSTICK DEADZONE | Shows the left stick and its tilt; Left/Right change the deadzone                |
-| BACK              | Back to CONTROLS                                                                 |
+| SCHEME            | Switch between ORIGINAL 3 and ENHANCED 6                                         |
+| DEVICE            | AUTO (first available gamepad), a specific connected gamepad, or NONE            |
+| BIND GAMEPAD      | Prompts for a button press for each action in sequence                           |
+| BIND KEYBOARD     | Prompts for a key press for each direction, action, and Start in sequence        |
+| JOYSTICK DEADZONE | Visualizes the left analog stick and tilt; Left/Right adjusts the deadzone       |
+| BACK              | Return to CONTROLS                                                               |
 
-Any keyboard or gamepad can move through these screens. Use the arrows, the D-pad or either player's
-direction keys to move. Enter, the South button or any Punch, Jump or Special binding confirms. Start or
-Esc goes back.
+Any keyboard or gamepad can navigate these menus: move with arrow keys, the
+D-pad, or either player's movement keys; confirm with Enter, the South button,
+or any Punch, Jump, or Special binding; and go back with Start or Esc.
 
-While binding, a key or button already given to an earlier action is refused, and Start (on any gamepad)
-or Esc cancels without changing anything.
+During rebinding, any key or button already assigned to an earlier action is
+rejected, and pressing Start (on any gamepad) or Esc cancels without saving
+changes.
 
-Controls are saved at once in `~/.config/StreetsOfRageProject/controls.yaml`
-(`%USERPROFILE%\.config\StreetsOfRageProject\controls.yaml` on Windows). The settings files below live in
-the same folder.
+Controls are saved immediately to
+`~/.config/StreetsOfRageProject/controls.yaml` (on Windows,
+`%USERPROFILE%\.config\StreetsOfRageProject\controls.yaml`). All other user
+configuration files live in the same directory.
 
 ## Pausing, saving and forfeiting
 
-Start pauses the game and opens a menu. **RESUME**, or Start again, goes back to the game. With the
-pre-rendered soundtrack, the music keeps playing a little quieter.
+Pressing Start pauses the game and opens the pause menu. **RESUME** (or pressing
+Start again) returns to gameplay. When using the pre-rendered soundtrack, music
+continues playing softly in the background.
 
 ### Saving
 
-**SAVE AND QUIT** saves the game **CONTINUE** on the mode menu then takes you back.
+**SAVE AND QUIT** records your progress and exits to the title screen;
+**CONTINUE** on the mode menu then picks up where you left off.
 
-A save is a checkpoint, not the moment you paused: you continue at the start of the wave you were in. **CONTINUE** "spends" the save.
+Saves are checkpoint-based rather than mid-frame emulator states: continuing
+restarts from the beginning of the wave you paused in, and selecting
+**CONTINUE** consumes the save file.
 
-**FORFEIT** asks "ARE YOU SURE PLAYER N?", with the cursor on NO. YES takes away that player's continues
-and lives, and they die at once. In a two-player game each player is asked in turn and answers only for
-themself, so one can give up while the other plays on. In 1 PLAYER AI ASSIST the first player answers for
-itself and the AI.
+**FORFEIT** prompts `"ARE YOU SURE PLAYER N?"` with the cursor defaulting to
+NO. Choosing YES strips that player's remaining continues and lives, ending
+their run immediately. In a 2-player game, each player is prompted separately so
+one player can drop out while the other continues. In 1 PLAYER AI ASSIST, Player
+1 decides for both themselves and the AI.
 
 ## Video settings
 
 Open **OPTIONS > VIDEO**:
 
-- **VSYNC:** `AUTO` keeps the game's own speed on any screen with no tearing, and is the one to use unless
-  you have a reason not to. `VSYNC`, `VSYNC HALF` and `VSYNC THIRD` tie the speed to the screen, every 1, 2
-  or 3 refreshes; the menu shows your refresh rate and the speed that gives.
-- **PICTURE:** `ORIGINAL 4:3`, or `WIDESCREEN 16:9` for a [wider view of the game](#widescreen-mode-48).
+- **VSYNC:** `AUTO` maintains the game's native timing on any monitor without
+  tearing and is recommended for almost all setups. `VSYNC`, `VSYNC HALF`, and
+  `VSYNC THIRD` lock game speed to every 1, 2, or 3 display refreshes; the menu
+  shows your monitor's refresh rate and resulting speed.
+- **PICTURE:** `ORIGINAL 4:3`, or `WIDESCREEN 16:9` for a
+  [wider view of the street](#widescreen-mode-48).
 - **DISPLAY:** `WINDOW` or `FULLSCREEN`.
-- **INTEGER SCALING:** whole multiples only: even pixels, with borders around the picture. On by default on
-  Windows, Linux and the PS5, off on macOS.
-- **SCALING FILTER:** how the picture is scaled. `NEAREST` is sharp, but off whole multiples some pixels are
-  wider than others; `BILINEAR` is smooth and a little blurred; `HYBRID` scales sharp to the next whole
-  multiple and then smoothly down to the size, so pixels are sharp and even; `METALFX` (macOS 13 and newer)
-  is Apple's MetalFX upscaler. The default is `HYBRID` on macOS and `NEAREST` on Windows, Linux and the PS5.
-  On macOS the game draws at the display's real pixels.
-- **FRAME GENERATION** (macOS 26 and newer, on a Mac whose GPU supports it; the row is not shown elsewhere): MetalFX
-  draws a frame between each two the game draws. The game changes its picture 30 times a second, so it is shown
-  at 60 (on a 120 Hz screen too), each real frame about 17 ms later. Only with VSYNC `AUTO` and without
-  `--turbo`. `ON`: a character changing pose shows both poses blended in the frame between. `ON, NO POSE BLEND`:
-  it keeps its old pose there, moved halfway, and changes pose on the real frame. `OFF` by default.
-- **RESET TO DEFAULTS:** puts the defaults back on the screen. They count only after SAVE AND APPLY.
-- **SAVE AND APPLY:** uses the settings at once and keeps them for next time, in `video.yaml`.
-- **CANCEL:** leaves without changing anything, as do Start and Esc.
+- **INTEGER SCALING:** Scales strictly by whole multiples for uniform pixel
+  sizes with letterboxing/pillarboxing. Enabled by default on Windows, Linux,
+  and PS5; disabled on macOS.
+- **SCALING FILTER:** Controls how the image is resized. `NEAREST` stays razor
+  sharp, though non-integer scales create uneven pixel widths; `BILINEAR`
+  softens and blurs edges; `HYBRID` sharp-scales up to the next integer
+  multiple and then bilinear-scales down to fit the window, keeping pixels both
+  crisp and even; `METALFX` (macOS 13+) uses Apple's MetalFX spatial upscaler.
+  Defaults to `HYBRID` on macOS and `NEAREST` elsewhere. On macOS, the game
+  renders at native display pixel resolution.
+- **FRAME GENERATION** (macOS 26+ on supported Apple GPUs; hidden elsewhere):
+  Uses MetalFX frame interpolation to synthesize an intermediate frame between
+  every two game frames. Because the game updates its picture at 30 fps during
+  gameplay, output is smoothed to 60 fps (even on 120 Hz displays), adding roughly
+  17 ms of latency. Available only with VSYNC set to `AUTO` and without
+  `--turbo`. `ON` lets MetalFX blend sprites changing pose between frames;
+  `ON, NO POSE BLEND` holds the previous pose while moving it halfway, switching
+  to the new pose on the real frame. Defaults to `OFF`.
+- **RESET TO DEFAULTS:** Restores default values in the UI (not applied until
+  you select SAVE AND APPLY).
+- **SAVE AND APPLY:** Applies changes immediately and persists them to
+  `video.yaml`.
+- **CANCEL:** Discards unsaved changes and exits (same as Start or Esc).
 
-An option given on the command line wins over the file for that run. The screen still shows it and can
-change it, and SAVE AND APPLY saves what the screen shows.
+Command-line flags override `video.yaml` for the current session. The menu
+still displays those overridden values and lets you adjust them, and SAVE AND
+APPLY writes whatever is currently shown on screen.
 
 ## Quality-of-life settings
 
-These change the original game, so they are all off by default. Open **OPTIONS > QUALITY-OF-LIFE**, which
-has two pages (Left/Right on the PAGE row turn it). The name in brackets turns an option on from the
-command line.
+Because these options alter the original game's rules or presentation, all of
+them start disabled. Open **OPTIONS > QUALITY-OF-LIFE**, which spans two pages
+(press Left/Right on the PAGE row to switch). The short names in parentheses
+enable each option from the command line:
 
 **Page 1**
 
-- **ROLL CAMERA EARLIER** (`cam`): the camera rolls with the player at 30% of the screen instead of 55%,
-  so more of the street is ahead. On round 8, which scrolls left, at 70% instead of 45%.
-- **FRIEND GRAB KEEPS WEAPON** (`grab`): a friend who grabs you no longer makes you drop your weapon. It is
-  hidden during the hold and back in your hand after it. An enemy's grab still drops it, and so does any
-  hit, a friend's throw included.
-- **ENEMY DAMAGE CIRCLES** (`damage`): a regular enemy that has taken damage shows a see-through ring, with
-  a disc inside that grows with the damage and fills the ring when the enemy dies. The colour tells the
-  kind of enemy: Garcia blue, Nora red, Signal yellow, Haku-Ro purple, Jack dark grey. Bosses keep the bar
-  the original game gives them.
-- **CHEAT ENABLED** (`cheat`): OPTIONS always has the lives and starting-round rows, which the original game
-  hides behind a secret button combination. Turning this on in the menu asks for Special+Punch+Jump+Right;
-  Start gives up (OPTIONS on the console). The lives and round you choose last until the game closes.
+- **ROLL CAMERA EARLIER** (`cam`): Starts scrolling the camera once the player
+  reaches 30% of the screen width instead of 55% (70% instead of 45% on Round 8,
+  which scrolls left), giving you much better visibility ahead.
+- **FRIEND GRAB KEEPS WEAPON** (`grab`): Being grabbed by a teammate no longer
+  forces you to drop your weapon—it is hidden during the hold and restored when
+  released. Enemy grabs and any damage hits (including friendly throws) still
+  knock weapons away.
+- **ENEMY DAMAGE CIRCLES** (`damage`): Displays a translucent ring above any
+  damaged regular enemy, with an inner disc that grows as health drops and fills
+  the ring upon defeat. Color indicates enemy family: Garcia (blue), Nora (red),
+  Signal (yellow), Haku-Ro (purple), Jack (dark grey). Bosses keep their
+  original health bar.
+- **CHEAT ENABLED** (`cheat`): Exposes the extra lives and stage-select rows in
+  OPTIONS without needing the original hidden P2 chord. Turning it on from the
+  menu prompts for `Special+Punch+Jump+Right` (press Start—or OPTIONS on PS5—to
+  cancel). Chosen values last until the game closes.
 
 **Page 2**
 
-- **SAVE HIGH SCORES** (`scores`): keeps the high-score table between runs, in `highscores.yaml`. SAVE AND
-  APPLY with it off deletes the file.
-- **PLAYER 1 INITIALS** and **PLAYER 2 INITIALS**: set on an on-screen keyboard. A player with initials skips
-  name entry on a high score and goes straight to the continue prompt; without them, the original screen
-  appears. Under 1 PLAYER AI ASSIST the AI is always `AI`.
+- **SAVE HIGH SCORES** (`scores`): Persists the high-score table across runs in
+  `highscores.yaml`. Selecting SAVE AND APPLY with this disabled deletes the
+  file.
+- **PLAYER 1 INITIALS** and **PLAYER 2 INITIALS**: Configured via an on-screen
+  keyboard. When set, qualifying for a high score skips manual name entry and
+  jumps straight to the continue prompt; when unset, the original entry screen
+  appears. Under 1 PLAYER AI ASSIST, the AI's initials are always `AI`.
 
-SAVE AND APPLY keeps everything in `qol.yaml`. `--qol cam,grab` turns those options on for one run, over the
-file; the screen still shows them and can change them, and SAVE AND APPLY saves what it shows.
+SAVE AND APPLY writes all settings to `qol.yaml`. Passing `--qol cam,grab`
+enables those flags for a single session on top of the file; as with video
+settings, the menu reflects them and SAVE AND APPLY saves what is shown.
 
 ## Widescreen (Mode 48)
 
-`WIDESCREEN 16:9` in the [video settings](#video-settings), or `--widescreen`, replaces Mode 40 (320×224)
-with Mode 48, a VDP mode that exists only in this project and that real hardware does not have. The picture
-is 48×27 tiles (384×216, 16:9). The game's logic is unchanged, so the extra columns show whatever the game
-already leaves in the planes and the sprite table:
+Enabling `WIDESCREEN 16:9` in [Video settings](#video-settings) (or passing
+`--widescreen`) switches the VDP from Mode 40 (320×224) to **Mode 48**, a
+custom VDP mode that never existed on original hardware. The output frame
+becomes 48×27 tiles (384×216, 16:9). Core game logic stays intact, while the
+expanded viewport reveals extra columns from the planes and sprite table:
 
-- layers A and B and the sprites each show 4 more tiles on each side (sprites at X 96-480), so sprites stay
-  exactly where they are on their background;
-- the window plane keeps its 40 columns, centred on screen;
-- the first tile row of every layer is not displayed;
-- the gameplay HUD loses its yellow frame and gray plate and moves one tile down, to clear that hidden row.
+- Layers A and B and sprites each reveal 4 additional tiles per side (sprites
+  visible from X 96 to 480), keeping every sprite aligned with its background;
+- The window plane retains its 40 columns, centered on screen;
+- The top tile row of every layer is cropped from display;
+- The gameplay HUD drops its yellow border and gray background plate and shifts
+  down one tile to clear that cropped top row.
 
-Remote-access framebuffer snapshots and debug PNGs are 384×216 too. The
-[widescreen log book](WidescreenLogBook.md) records how it was built.
+Remote-access framebuffer snapshots and debug PNGs also capture at 384×216. See
+the [widescreen log book](WidescreenLogBook.md) for the full technical record.
 
 ## Pre-rendered soundtrack
 
-By default `sor` plays a soundtrack rendered from your ROM by
-[Genesis Plus GX](https://github.com/ekeeke/genesis-plus-gx) with the Nuked OPN2 core (YM3438, no low-pass
-filter, 48 kHz, lossless FLAC): every music track, looping from its own loop point as on the console, every
-sound effect and every PCM voice. Real-time chip emulation on the host sounds noticeably worse, for the
-reasons [told in the journey](DeveloperJourney.md#where-faithful-was-not-enough).
+By default, `sor` plays audio pre-rendered from your ROM via
+[Genesis Plus GX](https://github.com/ekeeke/genesis-plus-gx) using the Nuked
+OPN2 core (YM3438, no low-pass filter, 48 kHz lossless FLAC): every music track
+with its authentic console loop point, every sound effect, and every PCM voice
+clip. Real-time host chip emulation sounds noticeably worse for the reasons
+explained in the
+[Developer Journey](DeveloperJourney.md#where-faithful-was-not-enough).
 
-`scripts/render_soundtrack.py`, the last step of the
-[build for your platform](BuildingDesktop.md#step-4-build-and-run), takes about four minutes and writes
-~265 MB to `StreetsOfRageRecompilation/rom/soundtrack/`, next to the ROM. The renders come from the
-copyrighted ROM, so they stay there and are never versioned.
+`scripts/render_soundtrack.py`—the final step of the
+[platform build guide](BuildingDesktop.md#step-4-build-and-run)—takes around
+four minutes and writes ~265 MB into `StreetsOfRageRecompilation/rom/soundtrack/`
+beside your ROM. Because those files are derived from the copyrighted ROM, they
+remain local and are never tracked in Git.
 
 ### What sounds different
 
-The game's own sound engine still runs and only its chip output is replaced, so music starts, fades, the pause
-jingle and the stop commands all happen on the same frames as on hardware. Each music track is stored as two
-stems that add up to the full mix, because the game's fade treats them differently: the drums (DAC) and the PSG
-stop at once while the FM fades out over 1.3 seconds.
+The game's own 68000 sound driver continues running normally while only the chip
+output is swapped, so track starts, fades, the pause jingle, and stop commands
+all trigger on the exact same frames as real hardware. Each music track is split
+into two stems that sum cleanly to the full mix, matching how the game fades
+audio: drums (DAC) and PSG cut immediately while FM fades out over 1.3 seconds.
 
-One difference is deliberate: on the console a sound effect borrows a music channel while it plays, and here
-the music keeps playing under it. Under `--turbo` the music stays at normal speed.
+One behavioral improvement is intentional: on real hardware, sound effects borrow
+a music channel while playing; with pre-rendered audio, the music plays through
+uninterrupted. Under `--turbo`, the soundtrack keeps playing at normal speed.
 
 ### Choosing another soundtrack
 
-A soundtrack folder is the FLAC files plus their `manifest.tsv`. To make a second one with the other chip, the
-Model 1 YM2612:
+A soundtrack directory consists of the FLAC stems plus their `manifest.tsv`.
+To render a second set using the Model 1 YM2612 chip:
 
 ```bash
 ./scripts/render_soundtrack.py --chip ym2612 --out ~/sor-audio
 ```
 
-Then point the game at it, or turn the renders off and use the real-time chips:
+Then point `sor` at that directory, or disable pre-rendered audio altogether to
+use real-time emulation:
 
 ```bash
 ./scripts/run.py --soundtrack ~/sor-audio
@@ -267,98 +320,104 @@ Then point the game at it, or turn the renders off and use the real-time chips:
 ./scripts/run.py --sound emulated
 ```
 
-In the launcher window these are the **Sound** and **Soundtrack folder** fields of the host panel, where an
-empty folder means next to the ROM.
+In the launcher GUI, these correspond to the **Sound** and **Soundtrack
+folder** fields in the host panel (leaving the folder blank defaults to beside
+the ROM).
 
-If the soundtrack is missing, `sor` warns and emulates the chips. The PS5 has no such fallback.
+If no soundtrack is found, `sor` logs a warning and falls back to real-time chip
+emulation. On PS5, there is no fallback—the soundtrack is required.
 
 ## Keyboard shortcuts
 
 | Shortcut | Available       | Effect                                                                                                            |
 | -------- | --------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `Ctrl+F` | Always          | Switch between window and fullscreen, for this session only                                                       |
+| `Ctrl+F` | Always          | Toggle between windowed and fullscreen mode for the current session                                               |
 | `Ctrl+Q` | Always          | Quit cleanly                                                                                                      |
-| `Ctrl+R` | `--debug-utils` | Cold-restart the game, keeping the process and the remote TCP connection                                          |
+| `Ctrl+R` | `--debug-utils` | Cold-restart the game while preserving the process and remote TCP connection                                      |
 | `Ctrl+P` | `--debug-utils` | Save the composited frame as `screenshot_NNN.png`                                                                 |
-| `Ctrl+S` | `--debug-utils` | Save a complete VDP diagnostic view as `vdp_NNN.png`, including the frame, tile sheets, nametables and registers  |
+| `Ctrl+S` | `--debug-utils` | Save a full VDP diagnostic sheet as `vdp_NNN.png` (frame, tile sheets, nametables, and registers)                 |
 
-Captures go to the current working directory.
+All captures are saved to the current working directory.
 
 ## Debug cheats
 
-These are tools for investigating the game, not part of it, and exist only under `--debug-utils`. Hold **Alt**
-on Windows and Linux or **Option** on macOS, and press the key. They work from the keyboard only.
+These shortcuts are analysis/debugging aids rather than gameplay features, and
+are active only with `--debug-utils`. Hold **Alt** (Windows/Linux) or
+**Option** (macOS) and press the key (keyboard only):
 
-| Key     | Effect                                                                                                      |
-| ------- | ----------------------------------------------------------------------------------------------------------- |
-| `L`     | Add one Player 1 life, up to `0xFF`                                                                         |
-| `S`     | Add one Player 1 special attack, up to `0xFF`                                                               |
-| `P`     | Toggle Player 1 punch damage ×12, capped at the cartridge's maximum damage nibble                           |
-| `K`     | Kill all instantiated enemies, bosses included, through their normal lethal states                          |
-| `W`     | Call the police for the active player without using a special attack                                        |
-| `1`–`8` | Jump to that level's intro                                                                                  |
-| `G`     | Kill every **Garcia** (types `$20`–`$23`)                                                                   |
-| `N`     | Kill every **Haku-Ro**, the ninja (types `$25`, `$2A`)                                                      |
-| `B`     | Kill every **Signal** (type `$24`)                                                                          |
-| `J`     | Kill every **Jack** (type `$27`)                                                                            |
-| `U`     | Kill every **Nora** (type `$26`)                                                                            |
-| `X`     | Round 8: kill every enemy and boss on the way to **Mr. X**; once his office scene is up (types `$33`-`$35`), it does nothing, leaving him and his Garcias to fight |
+| Key     | Effect                                                                                                                                      |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `L`     | Grant Player 1 one extra life (up to `0xFF`)                                                                                                |
+| `S`     | Grant Player 1 one extra special attack (up to `0xFF`)                                                                                      |
+| `P`     | Toggle Player 1 punch damage ×12 (capped at the cartridge's maximum damage nibble)                                                          |
+| `K`     | Defeat all active enemies (including bosses) via their normal lethal state transitions                                                      |
+| `W`     | Trigger the police special for the active player without spending a special stock                                                           |
+| `1`–`8` | Jump straight to that stage's intro                                                                                                         |
+| `G`     | Defeat every **Garcia** (types `$20`–`$23`)                                                                                                 |
+| `N`     | Defeat every **Haku-Ro** ninja (types `$25`, `$2A`)                                                                                         |
+| `B`     | Defeat every **Signal** (type `$24`)                                                                                                        |
+| `J`     | Defeat every **Jack** (type `$27`)                                                                                                          |
+| `U`     | Defeat every **Nora** (type `$26`)                                                                                                          |
+| `X`     | Round 8: defeat every enemy and boss leading up to **Mr. X**; once his throne-room scene starts (types `$33`–`$35`), leaves him and his Garcias to fight |
 
-The family kills use the same forced-death sweep as `K`, so score, HUD and cleanup run as they do for a normal
-defeat. They cover ordinary enemies only: bosses have their own lethal paths, and `X` is the only exception. Each
-letter is the enemy's initial where that was free: Signal takes `B` and Nora `U`, since `S` adds a special attack
-and `N` is the ninja.
+The family-specific sweeps use the same forced-death path as `K`, so scoring,
+HUD updates, and cleanup run normally. They target regular enemies only (bosses
+use distinct lethal sequences, making `X` the one exception). Hotkeys use each
+enemy's initial where available: Signal uses `B` and Nora uses `U`, since `S`
+grants a special attack and `N` clears the ninja.
 
 ## Startup flags
 
-`sor --help` prints these in the same groups, and `--version` prints the version. On Windows, the game opens a
-console only for `--debug-utils`, `--debug-log`, `--call-log`, `--aux-addr-file`, `--help` or `--version`.
+`sor --help` displays these flags in the same categories, and `--version`
+prints the build version. On Windows, `sor` opens a console window only when
+passed `--debug-utils`, `--debug-log`, `--call-log`, `--aux-addr-file`,
+`--help`, or `--version`.
 
 ### Game
 
 | Flag            | Meaning                                                                                                |
 | --------------- | ------------------------------------------------------------------------------------------------------ |
-| `--rom PATH`    | ROM image to load. Default: `rom/SOR.bin`                                                              |
-| `--lang jp\|en` | Console language: `jp` is Japanese, `en` is overseas. Default: `en`                                    |
-| `--hz 50\|60`   | Console video standard: `60` is NTSC, `50` is PAL. Default: `60`                                       |
-| `--qol A,B`     | Turn on [quality-of-life options](#quality-of-life-settings) for this run: `cam`, `grab`, `damage`, `scores`, `cheat` |
-| `--default-qol` | Ignore `qol.yaml` for this run, keeping anything `--qol` turns on. For scripts and measurements        |
+| `--rom PATH`    | Path to the ROM image. Default: `rom/SOR.bin`                                                          |
+| `--lang jp\|en` | Console region/language: `jp` (Japanese) or `en` (overseas). Default: `en`                             |
+| `--hz 50\|60`   | Console video standard: `60` (NTSC) or `50` (PAL). Default: `60`                                       |
+| `--qol A,B`     | Enable [quality-of-life options](#quality-of-life-settings) for this run: `cam`, `grab`, `damage`, `scores`, `cheat` |
+| `--default-qol` | Ignore `qol.yaml` for this run while keeping anything specified by `--qol`. Ideal for scripts and benchmarks |
 
 ### Video
 
 | Flag                                                | Meaning                                                                                                     |
 | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `--fullscreen`, `--windowed`                        | Start in desktop fullscreen, or in a window. Default: as in `video.yaml`                                    |
-| `--widescreen`, `--no-widescreen`                   | Use [Mode 48](#widescreen-mode-48) instead of Mode 40, or not                                               |
-| `--integer-scaling`, `--no-integer-scaling`         | Scale by whole multiples only, centred with borders: 320×224 on a 1920×1080 screen is drawn 4× at 1280×896 |
-| `--scaling-filter nearest\|bilinear\|hybrid\|metalfx` | How the picture is scaled: see SCALING FILTER under [Video settings](#video-settings). `metalfx` is macOS 13 and newer only (elsewhere `hybrid`). Default: as in `video.yaml`; without one, `hybrid` on macOS, `nearest` elsewhere |
-| `--frame-generation off\|on\|no-pose-blend`        | MetalFX frame generation: see FRAME GENERATION under [Video settings](#video-settings). macOS 26 and newer only. Default: as in `video.yaml`, `off` without one |
-| `--frame-sync auto\|vsync\|vsync-half\|vsync-third` | What sets the game's speed. `auto`, the default, is the internal timer: right on any monitor, with no tearing, and VRR monitors can follow it (use fullscreen for VRR). The others follow the monitor, every 1, 2 or 3 refreshes |
-| `--default-video`                                   | Ignore `video.yaml` for this run, keeping any other video option given. For scripts and measurements        |
+| `--fullscreen`, `--windowed`                        | Launch in fullscreen or windowed mode. Default: value from `video.yaml`                                     |
+| `--widescreen`, `--no-widescreen`                   | Enable or disable [Mode 48](#widescreen-mode-48) widescreen output                                          |
+| `--integer-scaling`, `--no-integer-scaling`         | Scale strictly by integer multiples, centered with borders (e.g., 320×224 on 1920×1080 renders at 4× = 1280×896) |
+| `--scaling-filter nearest\|bilinear\|hybrid\|metalfx` | Select the scaling filter (see SCALING FILTER in [Video settings](#video-settings)). `metalfx` requires macOS 13+ (falls back to `hybrid` elsewhere). Default: `video.yaml`, or `hybrid` on macOS / `nearest` elsewhere |
+| `--frame-generation off\|on\|no-pose-blend`        | Configure MetalFX frame generation (see FRAME GENERATION in [Video settings](#video-settings)). Requires macOS 26+. Default: `video.yaml`, or `off` |
+| `--frame-sync auto\|vsync\|vsync-half\|vsync-third` | Choose the frame-pacing clock. `auto` (default) uses an internal timer for accurate speed and tear-free output on any monitor (including VRR in fullscreen). Other modes lock to every 1, 2, or 3 display refreshes |
+| `--default-video`                                   | Ignore `video.yaml` for this run while keeping explicit video flags. Ideal for scripts and benchmarks       |
 
 ### Audio
 
 | Flag                            | Meaning                                                                                                                                        |
 | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--silent`                      | No audio at all, not even the soundtrack                                                                                                       |
-| `--sound prerendered\|emulated` | `prerendered` plays the [FLAC soundtrack](#pre-rendered-soundtrack) and is the default, falling back to `emulated` if it is missing. `emulated` runs the YM2612, PSG and Z80 DAC in real time |
-| `--soundtrack DIR`              | Soundtrack folder. Default: `soundtrack/` next to the ROM                                                                                      |
+| `--silent`                      | Mute all audio output, including the soundtrack                                                                                                |
+| `--sound prerendered\|emulated` | `prerendered` (default) plays the [FLAC soundtrack](#pre-rendered-soundtrack), falling back to `emulated` if missing; `emulated` runs YM2612, PSG, and Z80 DAC in real time |
+| `--soundtrack DIR`              | Custom soundtrack directory. Default: `soundtrack/` beside the ROM                                                                             |
 
 ### AI
 
 | Flag            | Meaning                                                                                                                                  |
 | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `--ai-path DIR` | Folder holding the AI's code (the `sor_ai` package). Default: `ai-code` in the current folder; `scripts/run.py` passes the repository's  |
-| `--ai-assist`   | The second player is the AI from launch, whichever mode is chosen                                                                        |
+| `--ai-path DIR` | Directory containing the AI package (`sor_ai`). Default: `ai-code` in the working directory; `scripts/run.py` passes the repository copy |
+| `--ai-assist`   | Let the AI control Player 2 from launch regardless of the selected menu mode                                                             |
 
 ### Development
 
 | Flag                   | Meaning                                                                                                                                                        |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--debug-utils`        | Enable the debug [shortcuts](#keyboard-shortcuts), [cheats](#debug-cheats) and remote access                                                                   |
-| `--port PORT`          | With `--debug-utils`, the remote-access TCP port. Default: `6969`; `0` disables it                                                                             |
-| `--turbo N`            | Run at `60 × N` Hz, on the timer unless `--frame-sync` says otherwise                                                                                          |
+| `--debug-utils`        | Enable debug [shortcuts](#keyboard-shortcuts), [cheats](#debug-cheats), and the remote TCP server                                                              |
+| `--port PORT`          | Remote-access TCP port when `--debug-utils` is active. Default: `6969` (`0` disables it)                                                                       |
+| `--turbo N`            | Run simulation at `60 × N` Hz using the internal timer unless overridden by `--frame-sync`                                                                     |
 | `--debug-log`          | Log CPU and VDP state once per second                                                                                                                          |
-| `--call-log PATH`      | Write every 68000 subroutine entry and call to a [CSV log](Researching.md#who-calls-whom-the-call-map), replacing the file                                     |
-| `--aux-addr-file PATH` | [Discovery mode](Researching.md#finding-missing-code): append an unknown indirect-dispatch address to this file and exit with status `42` instead of aborting  |
-| `--console-menus`      | Show the PS5's menus on the desktop, for testing                                                                                                               |
+| `--call-log PATH`      | Record every 68000 subroutine entry and call to a [CSV log](Researching.md#who-calls-whom-the-call-map), overwriting any existing file                         |
+| `--aux-addr-file PATH` | [Discovery mode](Researching.md#finding-missing-code): append any unknown indirect-dispatch address to `PATH` and exit with status `42` instead of aborting    |
+| `--console-menus`      | Preview the PS5-specific menu layout on desktop for testing                                                                                                    |

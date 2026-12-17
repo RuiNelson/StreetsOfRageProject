@@ -7,55 +7,82 @@
 
 https://github.com/user-attachments/assets/84983bde-22ba-4627-94a7-a1f49b7dac3b
 
-Welcome to my reverse-engineering and recompilation project for SEGA's
-celebrated Mega Drive classic (released as SEGA Genesis in the United States),
+Welcome to my reverse-engineering and static recompilation project for SEGA's
+celebrated Mega Drive classic (released as SEGA Genesis in North America),
 *Streets of Rage*.
 
 This is a strictly academic, non-commercial project. If you are looking for a
-free copy of the game, this repository is not the place to find one: **it does
-not contain copyrighted game material**. The original ROM is deliberately
-omitted; you must provide a compatible image that you are legally entitled to
-use.
+free copy of the game, you will not find one here: **this repository contains
+no copyrighted game material**. The original ROM is deliberately omitted, so
+you must supply a compatible image that you are legally entitled to use.
 
-The project brings together several components whose primary purpose is to
-recompile Streets of Rage faithfully and make its internals available for
-study.
+The project brings together a custom 68000-to-C++ recompiler, an SDL3 Mega Drive
+host runtime, a cross-platform desktop and PS5 port, a lossless soundtrack
+renderer, and a symbolic AI—all built to preserve *Streets of Rage* faithfully
+while opening up its internals for study.
 
 ## Main features over the original (all optional)
 
-- **1 Player AI Assist** — play the game in 2P mode, with P1 controlled by you and P2 controlled by a very smart yet human-like AI built for this project. You can even betray the AI at the end. ;)
-- **Widescreen 16:9** — the backgrounds and the play arena have both been expanded. Claude did a great job recalculating the enemy logic (such as hiding beyond the edge of the screen).
-- **6 action buttons** — in the original, the game had to fit on a 3-button controller; here you also get a shortcut for the back attack (B+C, if you remember), plus dedicated "pick up item" and "throw knife" buttons. That means you no longer pick up an item when you meant to attack the enemy in front of you, or throw the knife by accident.
-- **Save support** — save and continue the game, it's not a save state like in emulators, but a proper checkpoint-based save.
+- **1 Player AI Assist** — Play in 2-player mode with P1 under your control and
+  P2 driven by a smart, human-like symbolic AI built specifically for this
+  project. (And yes, you can still betray your AI partner at the end. ;))
+- **Widescreen 16:9** — Expands both the rendered viewport and the active play
+  arena to 16:9, updating the underlying camera, spawn, and enemy-visibility
+  logic (such as enemies waiting just off-screen) to match.
+- **6 action buttons** — The original game had to fit on a 3-button pad. This
+  mode adds a dedicated button for the back attack (`B+C`, if you remember it),
+  plus separate **Pick Item** and **Throw Knife** buttons—so you never grab an
+  item when trying to punch an enemy, or throw a knife by mistake.
+- **Checkpoint save support** — Proper checkpoint-based saving at wave gates
+  rather than raw emulator save states, letting you save mid-run and continue
+  later from the mode menu.
 
 ## Secondary features (all optional)
 
-- **Enemy health display**
-- **Persistent high scores between runs**, and you can preset the high-score initials so you don't have to enter them in the game
-- **Roll the camera earlier** — in the original, the camera only started to roll once you were past the middle of the screen; with this option enabled, it starts to roll earlier, so you don't accidentally bump into enemies
-- **Friend grab keeps weapon** — in the original, you dropped your weapon if a friend accidentally grabbed you, which was unfair
-- **Enable the cheat in the menu** — in the original, you needed a second gamepad to enable the cheat; now you don't need to buy extra hardware
-- **Pause Menu** — you can forfeit the game in the pause screen
-- **MetalFX Frame Generation (Mac only)** — optional frame interpolation that smooths the motion to 60 fps. The game only changes its picture at 30 fps, so this fills in the gaps. A variant keeps a sprite's old pose in the in-between frame instead of blending poses.
+- **Enemy health display** — Subtle, translucent damage-circle indicators above
+  regular enemies, color-coded by enemy family, so you can gauge remaining
+  health without cluttering the screen.
+- **Persistent high scores** — Saves the high-score table between runs, with
+  preset player initials so you can skip manual name entry.
+- **Early camera scroll** — Starts scrolling the camera sooner than the
+  original midpoint trigger, giving you a clearer view of the street ahead.
+- **Friend grab keeps weapon** — Prevents you from dropping your weapon when a
+  teammate accidentally grabs you.
+- **Menu-accessible cheats** — Unlocks the classic extra lives and stage-select
+  options directly in the menu, without needing a second controller.
+- **Pause menu** — Adds a proper pause screen with **Resume**, **Save and
+  Quit**, and **Forfeit** options.
+- **MetalFX Frame Generation (macOS only)** — Optional frame interpolation that
+  smooths the game's 30 fps gameplay updates to 60 fps, including a mode that
+  holds a sprite's previous pose on the interpolated frame instead of blending
+  poses.
 
 ## Extra modes
 
-Found in the **EXTRA** row of the mode menu:
+Available under **EXTRA** on the mode menu:
 
-- **Survival Mode** — 1 or 2 players. Pick a round as the backdrop and fight endless random enemies, every type and color, in growing numbers (up to 16 at once). High-scores.
-- **GTA 6** — a meme mode: play the campaign alone, but as the police car (do we need to say more).
+- **Survival Mode** — 1 or 2 players. Pick any round (except the elevator) as a
+  fixed-screen arena and fight endless waves of randomized enemies of every type
+  and color in escalating numbers (up to 16 at once), with persistent top-3
+  high scores.
+- **GTA 6** — A lighthearted bonus mode: play through the campaign solo as the
+  police car (need we say more?).
 
-This project is open source and open to improvement suggestions!
+This project is open source—feedback, ideas, and contributions are always
+welcome!
 
 ## Where to go next
 
-- **I want to play it.** [Build it for Windows, macOS or Linux](docs/BuildingDesktop.md), or
-  [for PlayStation 5](docs/BuildingPS5.md). The Builder does all the work on either route; you bring
-  the ROM.
-- **I have it running.** [Playing](docs/Playing.md) covers the controls, the options, the soundtrack,
-  the AI partner and the command line.
-- **I want to know how it was done.** The
-  [Developer Journey and Project Structure](docs/DeveloperJourney.md) tells the story, from reading
-  the machine code to teaching an AI to play.
-- **I want to study the game.** [Researching](docs/Researching.md) shows how to read the code, map
-  who calls whom and observe the running game.
+- **I want to play it.** [Build it for Windows, macOS, or Linux](docs/BuildingDesktop.md),
+  or [build it for PlayStation 5](docs/BuildingPS5.md). The guided Builder
+  handles everything for you—just bring your own ROM.
+- **I have it running.** [Playing](docs/Playing.md) covers controls, video and
+  quality-of-life options, the pre-rendered soundtrack, the AI partner, and
+  command-line flags.
+- **I want to know how it was built.** The
+  [Developer Journey and Project Structure](docs/DeveloperJourney.md) walks
+  through the full story, from disassembling 68000 machine code to teaching a
+  symbolic AI how to beat the game.
+- **I want to study the game.** [Researching](docs/Researching.md) explains how
+  to inspect the disassembly, generate runtime call maps, and observe live game
+  state.

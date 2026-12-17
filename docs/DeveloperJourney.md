@@ -6,9 +6,11 @@
  <img src="firstlevel.webp" width="400">
 </p>
 
-*Streets of Rage* is a 512 KiB Mega Drive cartridge. This document tells how it became a C++
-program that runs on Windows, macOS, Linux and the PS5, plays a lossless render of its own
-soundtrack and can be played by an AI, and where each piece of that work lives.
+*Streets of Rage* fits on a 512 KiB Mega Drive cartridge. This document tells the
+story of how it became a native C++23 program running on Windows, macOS, Linux,
+and PlayStation 5—complete with a lossless render of its soundtrack and an AI
+that can play alongside you—and explains how each piece of the architecture fits
+together.
 
 - [The project at a glance](#the-project-at-a-glance)
 - [Reading the game](#reading-the-game)
@@ -25,226 +27,285 @@ soundtrack and can be played by an AI, and where each piece of that work lives.
 
 ![Animated diagram of the development process, from the ROM to the PS5 port and the roadmap](developer-journey.svg)
 
-| Directory                                                               | What it holds                                                                                  |
-| ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| [`RageDecompiler/`](../RageDecompiler/)                                 | Python tools for disassembly, recompilation, label generation and runtime discovery            |
-| [`MegaDriveEnvironment/`](../MegaDriveEnvironment/)                     | The SDL3-based Mega Drive host runtime, also usable as a library for new games                 |
-| [`StreetsOfRageRecompilation/`](../StreetsOfRageRecompilation/)         | The game: generated and hand-written C++, analysis data, the `sor` executable and the PS5 port |
-| [`autoplay/`](../autoplay/)                                             | The symbolic AI, and the Python observer that watches a running `sor`                          |
-| [`StreetsOfRageBuilder/`](../StreetsOfRageBuilder/)                     | The guided installer: tools, source, ROM, soundtrack, build and shortcuts                      |
-| [`MegaDriveEnvironmentSampleGame/`](../MegaDriveEnvironmentSampleGame/) | A small game that targets both the PC runtime and real Mega Drive hardware                     |
+| Directory                                                               | What it holds                                                                                     |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| [`RageDecompiler/`](../RageDecompiler/)                                 | Python tools for disassembly, C++ recompilation, label generation, and runtime code discovery     |
+| [`MegaDriveEnvironment/`](../MegaDriveEnvironment/)                     | The SDL3-based Mega Drive host runtime, also usable as a standalone library for new games         |
+| [`StreetsOfRageRecompilation/`](../StreetsOfRageRecompilation/)         | The game itself: generated and hand-written C++, analysis data, the `sor` binary, and PS5 port    |
+| [`autoplay/`](../autoplay/)                                             | The symbolic AI and the live Python observer that monitors a running `sor` instance               |
+| [`StreetsOfRageBuilder/`](../StreetsOfRageBuilder/)                     | The guided desktop & PS5 installer: installs tools, clones source, verifies ROM, builds shortcuts |
+| [`MegaDriveEnvironmentSampleGame/`](../MegaDriveEnvironmentSampleGame/) | A small sample game targeting both the PC host runtime and real Mega Drive hardware               |
 
-`MegaDriveEnvironment`, `RageDecompiler` and `StreetsOfRageRecompilation` must stay sibling
-directories, which is how the meta-repository lays them out.
+`MegaDriveEnvironment`, `RageDecompiler`, and `StreetsOfRageRecompilation` must
+remain sibling directories, which matches the layout of this meta-repository.
 
 ## Reading the game
 
-The work rests on two things other people made: [gsaurus's annotated disassembly](https://github.com/gsaurus/sor-disassemblies/)
-was the starting point for the analysis, and [Genesis Plus GX](https://github.com/ekeeke/genesis-plus-gx)
-served almost as technical documentation for the console.
+The reverse-engineering work builds on two foundational community projects:
+[gsaurus's annotated disassembly](https://github.com/gsaurus/sor-disassemblies/)
+provided the initial foothold into the ROM, and
+[Genesis Plus GX](https://github.com/ekeeke/genesis-plus-gx) served as a de
+facto hardware reference for the console.
 
-What the project learned on top of them is kept in `StreetsOfRageRecompilation`, in three places:
+Everything discovered beyond those foundations lives in
+`StreetsOfRageRecompilation`, organized into three directories:
 
-- **`code-analysis/`** is the data that guides recompilation and analysis: the labels, the
-  auxiliary addresses and the list of routines rewritten by hand.
-- **`output/`** is the whole program as assembly, for human inspection and, above all, so that LLMs
-  can study its behavior and structure. It comes from the ROM, so Git ignores it;
-  `./scripts/disassemble_to_asm.py` creates it.
-- **`ai-analysis/`** holds manuscripts on each system of the game, from the graphics engine to
-  each boss's state machine, written with several frontier language models.
+- **`code-analysis/`** holds the ground-truth metadata that drives both
+  recompilation and analysis: symbol labels, auxiliary entry-point addresses, and
+  the list of subroutines rewritten by hand.
+- **`output/`** contains the full program disassembly (`sor.asm` and `sor.map`),
+  formatted for human inspection and structured so language models can study the
+  game's behavior and control flow. Because it is derived from the ROM, Git
+  ignores it; `./scripts/disassemble_to_asm.py` regenerates it locally.
+- **`ai-analysis/`** holds detailed technical write-ups covering every major
+  subsystem—from the graphics engine and scrolling to each boss's state
+  machine—authored in collaboration with several frontier language models.
 
-[Researching](Researching.md) shows how to use all of this.
+See [Researching](Researching.md) for how to navigate and build on this data.
 
 ## From 68000 code to C++: `RageDecompiler`
 
-`RageDecompiler` disassembles the ROM and transpiles the routines it needs into C++. It is
-deliberately frugal: it should emit no more code than the game needs to run. The cartridge contains
-dead code that the game never reaches, and I want to keep it out of the recompilation, so translating
-the whole ROM was never the goal. The hard part is knowing where the live code *is*, because patterns
-such as jump tables hide it.
+`RageDecompiler` disassembles the ROM and transpiles the routines the game
+actually executes into C++. It is deliberately selective: the cartridge contains
+unreachable dead code, and the goal was never to blindly translate all 512 KiB
+of ROM, only the live program. The real challenge is locating that live code when
+patterns like jump tables and function-pointer tables obscure static control flow.
 
-The recompiler starts from what it can prove: the routines reachable from address `0x200` and from
-the interrupt autovectors, and everything those reach by direct calls. Routines reached only
-indirectly are invisible to that walk, so it also reads
-`StreetsOfRageRecompilation/code-analysis/aux_addresses.txt`, a list of the further places to look.
-The executable closes the loop: `sor --aux-addr-file FILE` appends to that file any address it is
-asked to call and has no function for, then exits with status 42.
+The recompiler begins with what it can prove statically: everything reachable
+from the entry point at `0x200`, the interrupt autovectors, and all direct calls
+radiating from them. Routines reached only through indirect jumps or calls are
+invisible to that static walk, so it also reads
+`StreetsOfRageRecompilation/code-analysis/aux_addresses.txt` for additional
+known entry points. The compiled executable closes that feedback loop: running
+`sor --aux-addr-file FILE` appends any unmapped indirect-dispatch target to
+`FILE` and exits cleanly with status `42`.
 
-I first assumed that playing the game would expose a few entry points, and that those would lead
-to almost everything else. The control flow turned out to be far more tangled than that, with the
-same subroutine referenced from many call sites. Hence the speculative mode: the recompiler searches
-the ROM for anything that looks like code, emits it, and prepares for the calls that might reach it.
-Running the game then confirms which guesses were right and adds them to `aux_addresses.txt`, dozens
-or hundreds of addresses in a single compilation, without restarting the game. Only confirmed
-addresses are kept, which is what keeps the dead code out.
+Early on, I assumed playing through the game would surface a handful of missing
+entry points that would quickly lead to the rest. In practice, the 68000
+control flow proved far more tangled, with shared subroutines entered from many
+scattered call sites. That led to **speculative discovery mode**: the recompiler
+scans the ROM for anything that looks like valid 68000 code, compiles it
+speculatively, and instruments every entry. Playing the game then confirms which
+speculative targets are genuinely reached at runtime—logging dozens or hundreds
+of verified addresses in a single run without restarting. Only confirmed
+addresses make it into `aux_addresses.txt`, keeping dead code out of the final
+build.
 
-So discovery became a loop:
+Discovery became a tight iterative loop:
 
-**exercise the game** → **record new addresses** → **recompile** → **play again**
+**exercise the game** → **record reached addresses** → **recompile** → **play again**
 
 ## A console for the C++ to run on: `MegaDriveEnvironment`
 
-Translated code still talks to the Mega Drive's video, audio and input hardware, so it needs that
-hardware to exist. `MegaDriveEnvironment` provides it: an emulated VDP (Video Display Processor),
-sound chips, controllers and related devices, which use SDL3 to reach the host's operating system.
+Transpiled 68000 code still expects to talk to Mega Drive video, audio, and
+input registers, so that hardware environment has to exist on the host.
+`MegaDriveEnvironment` provides it: an emulated VDP (Video Display Processor),
+sound chips, controllers, and memory-mapped I/O wired to the operating system
+through SDL3.
 
-This lets the recompilation run long before its rendering, audio and other hardware-facing code
-have been rewritten. It is also useful on its own. A new Mega Drive game can be developed as a
-native PC application against the emulated VDP instead of Vulkan or DirectX, with between 90% and
-100% of its code shared with a ROM for an emulator or the original hardware, or built as a
-conventional application for Windows, macOS or Linux.
-[`MegaDriveEnvironmentSampleGame`](../MegaDriveEnvironmentSampleGame/) demonstrates that workflow,
-including a basic resource-packaging system for tiles, audio samples and Z80 programs.
+This abstraction made it possible to boot and play the recompiled game long
+before its rendering, audio, or hardware-facing routines were rewritten by hand.
+It is also useful on its own: developers can build new Mega Drive games as native
+PC applications targeting the emulated VDP instead of Vulkan or DirectX, while
+sharing 90%–100% of the same code with a real cartridge ROM.
+[`MegaDriveEnvironmentSampleGame`](../MegaDriveEnvironmentSampleGame/)
+demonstrates this dual-target workflow, complete with a resource-packaging setup
+for tiles, audio samples, and Z80 programs.
 
 ## Replacing generated code by hand
 
-Generated C++ runs, but it reads like translated opcodes. More than a hundred routines have been
-rewritten by hand with help from LLMs, and `code-analysis/manual_functions.txt` lists them. They
-range from the decompressor and the "wait for VBlank" loops that busy-waited to input, the menus,
-sound commands, and object and boss routines.
+Auto-generated C++ runs accurately, but it reads like literal translated 68000
+opcodes. Over a hundred key subroutines have since been rewritten into clean,
+readable C++ with LLM assistance and listed in
+`code-analysis/manual_functions.txt`. These range from asset decompression and
+VBlank wait loops (replacing hardware busy-waits with proper host waits) to
+input handling, menus, sound commands, and object and boss AI routines.
 
-The one rule that shapes all of this: **rewritten code never moves the game's state**. Every field
-stays in the original Mega Drive work RAM, at its original address, width and encoding, updated on
-the same frame as the ROM would. The rule exists because of the AI, which reads the game by
-address: move a field into a C++ object and the AI goes blind to it.
+One architectural rule governs every manual rewrite: **rewritten code never
+moves the game's state**. Every variable and struct field stays inside the
+emulated Mega Drive work RAM at its original address, width, and encoding, and
+is updated on the exact same frame as the original ROM. That invariant keeps
+gameplay faithful and guarantees compatibility with the AI, which observes the
+game strictly by reading RAM addresses. Move a field into a native C++ object,
+and the AI goes blind to it.
 
-The ROM itself stays untouched as well. Patching it fails its boot checksum, and the game hangs.
+The ROM image itself also remains untouched—modifying it breaks the cartridge's
+boot checksum and halts execution.
 
 ## Where faithful was not enough
 
-Some things had to go beyond the cartridge, and each became a decision of its own.
+In several areas, literal hardware emulation fell short of a great modern
+experience, and each required a deliberate engineering trade-off:
 
-**Sound.** The game composes its music on the 68000 and spends much of its time in bus handshakes
-with the Z80. Those cost nothing on the console but a lot on the host, so real-time chip emulation
-never sounded good enough. Instead, a [renderer built on Genesis Plus GX](Playing.md#pre-rendered-soundtrack)
-plays every track, effect and voice from your ROM through the ROM's own sound engine into lossless
-FLAC, and `sor` plays those files on the frames the game asks for them. Each music track is split
-into two stems because the game's fade treats them differently: FM fades out, while the drums and
-PSG stop at once.
+**Sound.** *Streets of Rage* runs its music driver on the 68000 and spends a
+considerable fraction of each frame performing bus handshakes with the Z80. Those
+synchronizations are free on real silicon, but expensive to emulate accurately on
+a host CPU, leaving real-time sound emulation noticeably degraded. Instead, a
+[custom renderer built on Genesis Plus GX](Playing.md#pre-rendered-soundtrack)
+records every track, sound effect, and voice sample through the ROM's own sound
+engine into lossless FLAC files. At runtime, `sor` plays those stems on the
+exact frames the game triggers them. Each music track is split into two stems
+because the game's fade-out treats them differently: FM channels fade smoothly,
+while drums (DAC) and PSG stop immediately.
 
-**Input.** The game reads the keyboard and gamepads itself and binds them to actions rather than
-Mega Drive buttons, which is what makes the [six-button scheme](Playing.md#controls) and
-per-player bindings possible.
+**Input.** Rather than emulating raw Mega Drive controller ports directly, `sor`
+reads keyboards and gamepads via SDL3 and maps them to logical gameplay actions.
+That separation is what enables the [six-button scheme](Playing.md#controls) and
+per-player custom bindings.
 
-**Timing.** Monitors no longer run at the game's rate. In `--frame-sync auto` the internal timer is
-the clock, and frames are presented with vsync without the game waiting for them, so the speed is
-right on any monitor without tearing or per-monitor setup.
+**Timing.** Modern displays rarely run at the Mega Drive's exact ~60 Hz cadence.
+With `--frame-sync auto`, an internal high-precision timer drives game ticks
+while frames are presented via vsync without blocking the simulation—delivering
+accurate speed and tear-free output on any monitor (including VRR displays) with
+zero per-monitor configuration.
 
-**Widescreen.** [Mode 48](Playing.md#widescreen-mode-48) is a VDP mode real hardware never had. The
-first version showed the extra columns but centred only the sprites, which left them 32 pixels off
-their background: shop shutters left their doorways, and a player falling into a hole in round 4
-fell 32 pixels away from the hole drawn on screen. Now every layer is centred. The whole story is
-in the [widescreen log book](WidescreenLogBook.md).
+**Widescreen.** [Mode 48](Playing.md#widescreen-mode-48) introduces a 16:9 VDP
+mode that never existed on real hardware. Early prototypes expanded the visible
+columns while centering only sprites, which shifted sprites 32 pixels out of
+alignment with the background—shop shutters floated away from their doorways,
+and falling into a pit in Round 4 happened 32 pixels away from the pit itself.
+Centering every plane fixed the alignment, and the full engineering story is
+documented in the [widescreen log book](WidescreenLogBook.md).
 
-**Quality of life.** The camera, a friend's grab and the [other options](Playing.md#quality-of-life-settings)
-change the original game, so they are all off by default.
+**Quality of life.** Options like earlier camera scrolling and keeping your
+weapon on teammate grabs alter original gameplay balance, so all of them remain
+off by default.
 
 ## An AI that plays by the rules: `autoplay`
 
 ![AI autoplay in action](ai_auto.webp)
 
-`autoplay` is, first of all, a window onto the running game. It attaches to `sor` through the remote-access
-library in `MegaDriveEnvironment` (`megadrive_remote`) and shows a live HUD with the game mode,
-level, wave, timer and each player's status, along with a 2D map of the actors on and off screen.
+`autoplay` began as a diagnostic window into the running game. It connects to
+`sor` over TCP via the `megadrive_remote` library in `MegaDriveEnvironment`,
+rendering a live HUD with game mode, stage, wave, timer, player stats, and a 2D
+map of every active and off-screen actor.
 
-Having read the game so thoroughly, the obvious next step was to let something play it. The AI is
-symbolic, with no training and no neural network. It can anticipate an enemy because the
-reverse-engineering uncovered the routine that drives that enemy. It has one hard rule: it may read
-RAM freely but never write it, so every action goes through the controller, as a human's would, in
-whichever control scheme that player has set.
+Once the game's internals were thoroughly mapped out, building an AI to play it
+was the natural next step. The AI is **100% symbolic**—no neural networks, no
+reinforcement learning. It anticipates enemy attacks because reverse-engineering
+uncovered the exact routines controlling each enemy. It obeys one strict rule:
+it may read RAM freely, **but never write it**. Every move goes through virtual
+controller inputs, subject to the same control scheme a human player uses.
 
 ### How it decides
 
-Each tick is one pass of a pipeline built on *tokens*:
+Each tick runs a six-stage decision pipeline built around *tokens*:
 
-1. **Observe:** turn the same snapshot the HUD reads into `Information` tokens: both players, each
-   enemy and boss as its own class, weapons, food and hazards.
-2. **Infer:** work out the few facts that need calculation, such as being surrounded.
-3. **Propose:** generate every `Verb` that makes sense right now: walk, punch, jump-kick, grab and
-   suplex, throw a knife, dodge a projectile, open a breakable, advance the stage, call the police.
-4. **Filter:** withdraw any verb that would hurt the other player, human or AI.
-5. **Rank:** score each verb's urgency and keep the winner. The HUD shows it, and the candidates it
-   beat.
-6. **Execute:** the winning verb selects a small, non-blocking state machine that produces this
-   tick's buttons.
+1. **Observe:** Convert the RAM snapshot into structured `Information` tokens
+   representing both players, typed enemy and boss classes, weapons, food, and
+   stage hazards.
+2. **Infer:** Derive higher-level tactical facts that require computation, such
+   as whether the player is surrounded.
+3. **Propose:** Generate every viable `Verb` for the current state—walk, punch,
+   jump-kick, grab and suplex, throw a knife, dodge a projectile, break a
+   container, advance the stage, or call the police.
+4. **Filter:** Discard any verb that could harm the other player, whether human
+   or AI.
+5. **Rank:** Score each candidate's urgency and pick the winner. The live HUD
+   displays both the chosen verb and the alternatives it outranked.
+6. **Execute:** Hand the winning verb to a small, non-blocking state machine
+   that outputs that tick's button presses.
 
 ### Why general rules were not enough
 
-On general rules alone, the AI depended too much on calling the police and walked into punches it
-could have seen coming. So the harder opponents got *ROM models*:
-Python restatements of an enemy's state machine, timings and hitboxes, which the AI plays forward to
-choose its next move. The street enemies (Garcia, Signal, Haku-Ro and Nora) share one lookahead.
-Jack and every boss (Antonio, Souther, Abadede, Bongo, Onihime & Yasha, and Mr. X) have a model and
-a plan of their own. Movement relies on a standalone rectangle path finder that steers around walls,
-floor holes, props and round 6's drop press.
+On general heuristics alone, the AI leaned too heavily on calling the police and
+frequently walked into attacks it could have anticipated. The solution was to
+give tougher opponents **ROM models**: Python mirrors of their actual 68000
+state machines, frame timings, and hitboxes, which the AI simulates forward to
+evaluate its next move. Street enemies (Garcia, Signal, Haku-Ro, and Nora)
+share a common lookahead model, while Jack and every boss (Antonio, Souther,
+Abadede, Bongo, Onihime & Yasha, and Mr. X) each have a dedicated model and
+fight plan. Navigation is handled by a rectangle pathfinder that routes around
+walls, pits, props, and Round 6's drop press.
 
-Reading the ROM kept turning up answers no amount of play would have suggested. Souther never
-escapes a hold, and releasing him lands him in position for another grab. Abadede's run never
-re-aims, so a walk in from 17 or 18 lanes away delivers him into a hold. Bongo never touches anyone
-himself: only his flame hurts.
+Reading the assembly revealed quirks that playtesting alone would rarely
+uncover: Souther can never break out of a player hold, and releasing him leaves
+him positioned for an immediate re-grab; Abadede's charge never re-aims mid-run,
+so stepping in from 17 or 18 lanes away walks him straight into a hold; and Bongo
+has no contact hitbox at all—only his flame hurts.
 
 ### Measured, not assumed
 
-No behaviour change ships without being measured against the running game, and a session of changes
-that made the AI worse was reverted whole. These scores come with food and the police switched off,
-since a plan that survives only because it ate is not a plan:
+No AI behavior change ships without empirical verification against the live
+game—and one entire session of changes that regressed performance was reverted
+in full. The benchmarks below were measured with both food pickups and police
+specials disabled, since a strategy that only survives by healing is not a real
+strategy:
 
-| Opponent     | Before                     | After                                  |
-| ------------ | -------------------------- | -------------------------------------- |
-| Antonio      | 3.25 hits, 13-32 s         | 0 hits (Blaze, Axel), 0.2 (Adam), 2.2-9 s |
-| Souther      | 2.15 hits, 17-27 s         | 0 hits in 16 fights (Blaze), 2-4 s     |
-| Abadede      | 7 hits, 31 s               | 0 hits for all three, 2.4-5.6 s        |
-| Bongo        | 7 hits, 2 lives            | 0 flame hits for all three, 3.3-4.4 s  |
-| Souther pair | 7.6 hits, 3 of 9 games lost | 1.75 hits, 0 of 12 games lost         |
-| Street enemies, ten runs | 131 hits       | 70 hits                                |
+| Opponent               | Before                       | After                                      |
+| ---------------------- | ---------------------------- | ------------------------------------------ |
+| Antonio                | 3.25 hits, 13–32 s           | 0 hits (Blaze, Axel), 0.2 (Adam), 2.2–9 s  |
+| Souther                | 2.15 hits, 17–27 s           | 0 hits in 16 fights (Blaze), 2–4 s         |
+| Abadede                | 7 hits, 31 s                 | 0 hits across all three characters, 2.4–5.6 s |
+| Bongo                  | 7 hits, 2 lives              | 0 flame hits across all three, 3.3–4.4 s   |
+| Souther pair           | 7.6 hits, 3 of 9 games lost  | 1.75 hits, 0 of 12 games lost              |
+| Street enemies (10 runs) | 131 hits                   | 70 hits                                    |
 
-Measuring taught its own lessons:
+Measuring systematically uncovered surprises of its own:
 
-- Identical code could spread from 0 to 12 hits, so a fight is judged over many runs, never one.
-- Four "lost" runs turned out not to be losses at all. The console had reset, because a debug sweep
-  had written a death into an enemy slot that was still spawning.
-- The AI's physics projection ran at twice the true speed, as the game moves objects at 30 Hz. The
-  correct fix made it *worse* (65 hits against 47 in 16 Antonio fights), because its plans had been
-  tuned around the error. The fix was reverted: being right mattered less than the measurement.
+- Identical code can swing anywhere from 0 to 12 hits on a single run, so
+  performance is always evaluated across multi-run batches rather than individual
+  fights.
+- Four apparent "losses" turned out not to be AI failures at all—the console had
+  reset because a debug sweep accidentally wrote a death state into an enemy
+  slot that was still spawning.
+- The AI's physics projection originally ran at twice the game's real speed
+  because the game updates objects at 30 Hz. Fixing that bug actually made
+  results *worse* (65 hits vs. 47 across 16 Antonio fights) because the fight
+  plans had been tuned around the old projection. The fix was reverted: measured
+  performance beat theoretical accuracy.
 
-The Python helpers put the AI straight in front of any round's boss
-(`scripts/play.py --preset boss --level N`) or run it in turbo, and a recorded stall can be replayed
-offline through the real pipeline.
+Dedicated helper scripts drop the AI directly in front of any round's boss
+(`scripts/play.py --preset boss --level N`) or run full stages in turbo mode,
+and recorded stalls can be replayed offline through the exact same pipeline.
 
 ### 1 PLAYER AI ASSIST
 
-The AI can play from that separate program, or inside the game as a mode of its own: a two-player
-game with the AI on the second player. `sor` embeds its own CPython, independent of any Python on
-the machine, and runs the same code that the external `autoplay` uses.
-`autoplay/ai-code` is that code, and `sor --ai-path DIR` names another folder. `autoplay` can still
-run alongside, but only the first player is then its to play.
+Beyond running as an external observer script, the AI is embedded directly into
+the game as its own mode: a two-player campaign with the AI controlling Player
+2. `sor` embeds a private CPython runtime (independent of any system Python) and
+runs the exact same `autoplay/ai-code` package—or a custom folder via
+`sor --ai-path DIR`. The external `autoplay` window can still attach alongside
+it, leaving Player 1 open for external control while the embedded AI keeps Player 2.
 
-The design is described in [`autoplay/AI.md`](../autoplay/AI.md), launch instructions and options
-are in [`autoplay/README.md`](../autoplay/README.md), and the ROM models, measurements and test
-procedures are in [`autoplay/CLAUDE.md`](../autoplay/CLAUDE.md).
+For deeper details, see [`autoplay/AI.md`](../autoplay/AI.md) for the
+architecture, [`autoplay/README.md`](../autoplay/README.md) for usage and
+options, and [`autoplay/CLAUDE.md`](../autoplay/CLAUDE.md) for ROM models,
+benchmarks, and testing workflows.
 
 ## Getting it to players
 
-Building from source takes a compiler, several dependencies and some patience, so
-[Streets of Rage Builder](BuildingDesktop.md#using-the-builder-recommended) does it in a guided
-window, from installing the tools to placing the shortcuts.
+Building C++ from source requires a compiler, several libraries, and a bit of
+patience. To make the project accessible to non-developers,
+[Streets of Rage Builder](BuildingDesktop.md#using-the-builder-recommended) wraps
+the entire setup—from installing build tools to creating desktop shortcuts—into
+a guided installer.
 
-The [PS5 port](BuildingPS5.md) goes further still from the original hardware: an installed homebrew
-title drawn through Mesa's RADV, with its own statically linked Python. Its whole toolchain is built
-in a container, so the computer that builds it needs little more than a container engine.
+The [PlayStation 5 port](BuildingPS5.md) pushes the project even further from
+the original hardware: a native homebrew title rendered through Mesa's RADV
+Vulkan driver, complete with a statically linked CPython runtime. Its entire
+cross-compilation toolchain lives inside a container image, so anyone with a
+container engine can build it.
 
 ## Where it is going
 
-1. **Reimplement every game procedure in C++.**
-2. **Make that C++ readable,** with named routines, fields and constants in place of translated
-   opcodes, while keeping the original gameplay rules and the work-RAM layout.
-3. **Remove the dependency on the emulated hardware,** implementing graphics, audio (already
-   bypassed) and input (already reimplemented) directly through SDL. This replaces the emulated
-   devices, not the work-RAM layout.
-4. **Enable enhancements** such as higher-resolution replacement assets, and variable frame rates
-   through rendering interpolation, with the game logic still advancing one original frame at a
-   time.
+1. **Reimplement every game subroutine in C++.**
+2. **Make the C++ codebase idiomatic and readable**, replacing translated
+   opcodes with named routines, fields, and constants while preserving the
+   original gameplay rules and work-RAM layout.
+3. **Remove the remaining emulated hardware dependencies**, implementing
+   graphics directly through SDL just as audio and input already are—replacing
+   the emulated chips while keeping the work-RAM layout intact.
+4. **Unlock higher-level enhancements**, such as high-resolution replacement
+   assets and variable-refresh-rate frame interpolation, while advancing core
+   game logic at its authentic frame rate.
 
 ## Acknowledgments
 
-I would like to thank [ekeeke for the Genesis Plus GX](https://github.com/ekeeke/genesis-plus-gx), which served almost as technical documentation for the SEGA Mega Drive, and [gsaurus for the Streets of Rage](https://github.com/gsaurus/sor-disassemblies/) disassembly (and annotations), which provided an important starting point for the analysis of the game. And of course, my slaves: Claude, ChatGPT, and Grok 4.5. Without them, this work would be impossible for my meat brain to do as a side project!
+I would like to thank [ekeeke for Genesis Plus GX](https://github.com/ekeeke/genesis-plus-gx),
+which served as a de facto technical reference for the SEGA Mega Drive, and
+[gsaurus for the Streets of Rage disassembly](https://github.com/gsaurus/sor-disassemblies/)
+and annotations, which provided an invaluable starting point for analyzing the
+game. And of course, a huge thank-you to my AI coding partners—Claude, ChatGPT,
+and Grok 4.5—without whom pulling off a side project of this scale would have
+been impossible!

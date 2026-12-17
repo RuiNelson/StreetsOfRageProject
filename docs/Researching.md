@@ -2,12 +2,14 @@
 
 [Back to the README](../README.md)
 
-This project exists to make the game's internals available for study. Here is how to read the game, watch
-it run and add to what is known. [Developer Journey and Project Structure](DeveloperJourney.md) explains how
-these tools came about.
+This project was built to open up *Streets of Rage*'s internals for study. This
+guide explains how to inspect the disassembled game, trace runtime call flows,
+observe live memory, and expand what has been discovered. For the story behind
+these tools, see [Developer Journey and Project Structure](DeveloperJourney.md).
 
-All of it needs [a build](BuildingDesktop.md#building-by-hand) and your own ROM. Unless a command starts with
-`cd`, run it from the root of the repository.
+Everything below requires [a manual build](BuildingDesktop.md#building-by-hand)
+and your own ROM. Unless a command begins with `cd`, run it from the root of
+the repository.
 
 - [Reading the code](#reading-the-code)
 - [Who calls whom: the call map](#who-calls-whom-the-call-map)
@@ -17,24 +19,28 @@ All of it needs [a build](BuildingDesktop.md#building-by-hand) and your own ROM.
 
 ## Reading the code
 
-Start with the assembly of the whole program, which this writes to `StreetsOfRageRecompilation/output/`
-(`sor.asm` and `sor.map`, ignored by Git because they come from the ROM):
+Start by generating the full-program assembly, which writes `sor.asm` and
+`sor.map` into `StreetsOfRageRecompilation/output/` (ignored by Git since they
+are derived from the ROM):
 
 ```bash
 ./scripts/disassemble_to_asm.py
 ```
 
-Three more places in `StreetsOfRageRecompilation/` help you read it:
+Three directories inside `StreetsOfRageRecompilation/` complement the listing:
 
-- **[`ai-analysis/`](../StreetsOfRageRecompilation/ai-analysis/)** has a manuscript per system, explaining
-  behavior: graphics, backgrounds and scrolling, compression, sound, controls, levels, combat, items, the
-  campaign, and [every enemy and boss](../StreetsOfRageRecompilation/ai-analysis/enemy-ai.md).
-- **`code-analysis/`** has the authority on names and locations (`labels.csv`, `addresses.csv`), and the list
-  of routines rewritten by hand (`manual_functions.txt`).
-- **`generated/`** has the same program as C++, useful for navigating. Treat the assembly as the primary
-  evidence.
+- **[`ai-analysis/`](../StreetsOfRageRecompilation/ai-analysis/)** contains
+  per-subsystem technical manuscripts covering graphics, scrolling, compression,
+  sound, controls, levels, combat, items, the campaign, and
+  [every enemy and boss](../StreetsOfRageRecompilation/ai-analysis/enemy-ai.md).
+- **`code-analysis/`** is the single source of truth for symbol names and
+  locations (`labels.csv`, `addresses.csv`), as well as the list of subroutines
+  rewritten by hand (`manual_functions.txt`).
+- **`generated/`** holds the transpiled C++ version of the same program, handy
+  for cross-referencing—though you should always treat the assembly as the
+  primary source of truth.
 
-The other tools are listed by:
+To see the remaining analysis and helper tools:
 
 ```bash
 cd StreetsOfRageRecompilation && PYTHONPATH=../RageDecompiler python3 -m tools --help
@@ -42,14 +48,15 @@ cd StreetsOfRageRecompilation && PYTHONPATH=../RageDecompiler python3 -m tools -
 
 ## Who calls whom: the call map
 
-The assembly shows what could be called. A call log shows what was. Play with logging on, doing whatever you
-want to study:
+Static assembly shows what *could* be called; a runtime call log shows what
+*actually* ran. Launch the game with call logging enabled and play through the
+scenario you want to inspect:
 
 ```bash
 ./scripts/run.py --call-log calls.csv
 ```
 
-Then collapse the log into a SQLite database of unique relationships:
+Then aggregate the raw CSV log into a deduplicated SQLite database:
 
 ```bash
 cd StreetsOfRageRecompilation && python3 tools/call_map.py ../calls.csv --database call-map.sqlite
@@ -57,56 +64,68 @@ cd StreetsOfRageRecompilation && python3 tools/call_map.py ../calls.csv --databa
 
 ### Asking it questions
 
-From `StreetsOfRageRecompilation/`, this asks which routines called `$019D16`, and from where:
+From `StreetsOfRageRecompilation/`, this query lists every caller of `$019D16`
+along with its call site and call count:
 
 ```bash
 sqlite3 -header -column call-map.sqlite "SELECT source_name, callsite_address, observed_count FROM callsite_flow WHERE target_address = '\$019D16' ORDER BY observed_count DESC;"
 ```
 
-And this asks which labelled routines never ran in that session:
+And this query finds labelled subroutines that were never entered during the
+recorded session:
 
 ```bash
 sqlite3 -header -column call-map.sqlite 'SELECT address, name FROM subroutine_activity WHERE entry_count = 0;'
 ```
 
-Three views give the human-readable answers:
+Three SQLite views provide human-readable summaries:
 
-| View                  | One row for each                                                                  |
-| --------------------- | --------------------------------------------------------------------------------- |
-| `subroutine_activity` | Routine: how many times it was entered, and how many others it calls or is called by |
-| `subroutine_flow`     | Observed caller and callee, with a count                                          |
-| `callsite_flow`       | Observed caller, call site and callee, with a count                               |
+| View                  | One row per                                                                        |
+| --------------------- | ---------------------------------------------------------------------------------- |
+| `subroutine_activity` | Subroutine: total entries and counts of distinct callers and callees               |
+| `subroutine_flow`     | Observed caller-to-callee edge, with total call count                              |
+| `callsite_flow`       | Observed caller, specific call site, and callee, with total call count             |
 
-Their data is in the tables `subroutine_entry`, `callsite`, `call_edge` and `callsite_target`. The database keeps
-every routine from `labels.csv`, including those with no activity. Counts are observations, not proof of every
-path: a routine that never ran in your session may still run in another.
+Their underlying tables are `subroutine_entry`, `callsite`, `call_edge`, and
+`callsite_target`. The database retains every routine from `labels.csv`,
+including unexecuted ones. Keep in mind that call counts reflect only what was
+observed in that session—an uncalled routine may still execute along another
+branch or stage.
 
 ### Browsing it
 
-Pass `--port` to open the interactive viewer after generating the database:
+Pass `--port` to launch an interactive web viewer right after building the
+database:
 
 ```bash
 cd StreetsOfRageRecompilation && python3 tools/call_map.py ../calls.csv --database call-map.sqlite --port 8080
 ```
 
-At `http://127.0.0.1:8080` you can search all known routines, tell the ones that ran from the ones only labelled,
-see call counts, and walk incoming and outgoing calls with their call sites. The server listens only on localhost
-unless you pass `--host`. `--labels` selects another labels file.
+Visit `http://127.0.0.1:8080` to search all known routines, distinguish observed
+code from static labels, check call counts, and trace incoming and outgoing
+call chains with exact call sites. By default the server binds only to
+localhost unless you pass `--host`; `--labels` specifies a custom labels file.
 
 ### Log format
 
-A log's header is `event,source,callsite,target`. A `call` row fills all three addresses, and an `entry` row has
-only `source`, the routine entered. The tool also accepts old three-column logs.
+Call logs use the header `event,source,callsite,target`. A `call` row populates
+all three address columns, while an `entry` row records only `source` (the
+entered subroutine). Legacy three-column logs are still accepted for backward
+compatibility.
 
-Current logs record the 68000 routine actually entered, even when several entries share one generated C++ body, and
-a source already in `labels.csv` is always kept. For old logs the tool guesses anonymous grouped owners from the
-closest label; `--trust-recorded-source` turns that off. Old logs cannot reliably reconstruct every non-contiguous
-entry, so if a routine you expect is missing, recompile and record a new log.
+Modern logs record the exact 68000 entry point even when multiple entry points
+share one generated C++ function, and any `source` present in `labels.csv` is
+preserved verbatim. For legacy logs, the tool infers anonymous grouped owners
+from the nearest preceding label (`--trust-recorded-source` disables this).
+Because old logs cannot reliably reconstruct non-contiguous entries, recompile
+and capture a fresh log if an expected subroutine appears missing.
 
 ## Observing the running game
 
-With `--debug-utils`, the game opens a TCP port through which a program can read its memory, VDP and framebuffer as
-it runs. This Python script reads the frame counter, and the word that is nonzero during a pause or a police special:
+Passing `--debug-utils` opens a local TCP interface that lets external scripts
+inspect live RAM, VDP state, and framebuffers. For example, this Python snippet
+prints the frame counter and the word that turns nonzero during a pause or
+police special:
 
 ```python
 from megadrive_remote import MegaDriveClient
@@ -116,69 +135,82 @@ with MegaDriveClient("127.0.0.1", 6969) as game:
     print(game.read_value(0xFFFA1A, width=2))
 ```
 
-Start the game, then run the script from a second terminal with
+Start the game in one terminal, then run your script in another with
 `PYTHONPATH=MegaDriveEnvironment/python/src python3 your_script.py`:
 
 ```bash
 ./scripts/run.py --debug-utils
 ```
 
-The [client's README](../MegaDriveEnvironment/python/README.md) has the rest of its API. For a ready-made view, use the
-observer, a live HUD and 2D map of every actor, described in [`autoplay/README.md`](../autoplay/README.md):
+See the [client README](../MegaDriveEnvironment/python/README.md) for the full
+API. For a ready-made visual debugger, launch the `autoplay` observer—which
+renders a live HUD and 2D actor map as described in
+[`autoplay/README.md`](../autoplay/README.md):
 
 ```bash
 ./scripts/autoplay.py
 ```
 
-A few other things help you get to the moment you want to study:
+A few built-in shortcuts also make it fast to reach the exact moment you want to
+investigate:
 
-- `Alt`/`Option` + `1`–`8` [jumps to a level](Playing.md#debug-cheats), and other cheats clear enemies or add lives.
-- `Ctrl+S` [saves the VDP's complete state](Playing.md#keyboard-shortcuts) as an image: frame, tile sheets, nametables
-  and registers. `Ctrl+P` saves the frame.
-- `./scripts/play.py --preset boss --level N` puts the AI straight in front of a round's boss.
+- `Alt`/`Option` + `1`–`8` [warps directly to any stage](Playing.md#debug-cheats),
+  alongside hotkeys for clearing enemies or adding lives.
+- `Ctrl+S` [captures a full VDP diagnostic image](Playing.md#keyboard-shortcuts)
+  (frame, tile sheets, nametables, and registers), while `Ctrl+P` saves the
+  frame alone.
+- `./scripts/play.py --preset boss --level N` drops the AI straight into any
+  stage's boss fight.
 
 ## Finding missing code
 
-The recompiler can't see routines reached only through jump tables and other indirect calls, as
-[the journey explains](DeveloperJourney.md#from-68000-code-to-c-ragedecompiler). Two scripts find them, adding what
-they confirm to `code-analysis/aux_addresses.txt`. Add only code the game can reach: the cartridge's dead code stays out
-of the recompilation.
+Static analysis cannot trace subroutines reached solely through jump tables or
+other indirect dispatches, as explained in
+[the Developer Journey](DeveloperJourney.md#from-68000-code-to-c-ragedecompiler).
+Two helper scripts automate finding them and append confirmed targets to
+`code-analysis/aux_addresses.txt` (keeping unreachable dead cartridge code out
+of the recompiled output):
 
-The conservative one rebuilds and runs the game again for each address it discovers:
+The conservative script rebuilds and runs the game once per newly discovered
+address:
 
 ```bash
 ./scripts/discover_aux_conservative.py
 ```
 
-The smart one seeds speculative addresses first, so that a single build can confirm many:
+The smart script pre-populates speculative code candidates first so a single
+build can confirm dozens or hundreds of targets at once:
 
 ```bash
 ./scripts/discover_aux_smart.py
 ```
 
-Both find only what an unattended run reaches. A target that needs a particular situation shows up instead as an abort
-during play, with the address on standard error:
+Unattended runs only discover paths they naturally traverse. Reaching an
+unmapped target triggered by a specific gameplay situation will instead abort
+during play and print the missing address to standard error:
 
 ```text
 indirect dispatch to unknown address $XXXXXX (in fn $YYYYYY)
 ```
 
-When that happens, read the dispatching code in `output/sor.asm` and decode its jump table in the ROM. Add **every**
-target to `aux_addresses.txt`, not only the one you saw, because the others are the same path in another situation.
-Then generate the C++ again, rebuild, and repeat the situation on purpose.
+When this happens, inspect the dispatch instruction in `output/sor.asm`, decode
+its jump table in the ROM, and add **all** targets from that table—not just
+the single address that triggered—to `aux_addresses.txt`. Then regenerate the
+C++, rebuild, and re-test the scenario.
 
 ## Keeping the analysis in step
 
-Names have one home. `code-analysis/labels.csv` and `addresses.csv` decide what a routine is called, and the manuscripts
-must not invent their own vocabulary. After adding, renaming, moving or removing a symbol, update the manuscripts from
-those files and check the result:
+Symbol names live in one place: `code-analysis/labels.csv` and
+`addresses.csv` are authoritative, and the `ai-analysis/` manuscripts must stay
+consistent with them. Whenever you add, rename, move, or delete a symbol, sync
+and verify the manuscripts:
 
 ```bash
 cd StreetsOfRageRecompilation && ./sync_ai_analysis.py && ./sync_ai_analysis.py --check
 ```
 
-When a code label changes, regenerate what derives from it as well. Never rename a symbol directly in `output/sor.asm` or
-in the generated C++:
+After changing any code label, regenerate the derived assembly and C++ files as
+well—never rename symbols directly inside `output/sor.asm` or `generated/`:
 
 ```bash
 ./scripts/disassemble_to_asm.py
